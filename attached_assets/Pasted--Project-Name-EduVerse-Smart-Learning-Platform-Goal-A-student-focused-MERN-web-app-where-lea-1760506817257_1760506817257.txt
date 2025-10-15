@@ -1,0 +1,50 @@
+🎓 Project Name: EduVerse – Smart Learning Platform
+Goal:
+A student-focused MERN web app where learners can take courses, upload notes/PDFs, join discussions, and ask AI-powered questions about their notes using a Groq + LangChain PDF Q&A bot (Python microservice).
+________________________________________
+🧩 Architecture Overview
+Frontend: React + TailwindCSS + React Router
+Backend: Node.js + Express + JWT Auth
+Database: MongoDB Atlas
+AI Microservice: FastAPI (Python, LangChain, FAISS, Groq API)
+Storage: Cloudinary (PDFs)
+Real-time: Socket.io (live chat/Q&A)
+________________________________________
+🧠 Core Features
+1.	User & Course Management – Roles (student/instructor), login/signup, course CRUD, enrollments, dashboards.
+2.	Notes & PDF Uploads – Upload PDFs (Cloudinary), metadata saved in MongoDB, in-course viewer.
+3.	AI PDF Q&A Bot – “Ask AI about this note” button:
+o	Frontend → Node backend → FastAPI → Groq → Response shown in chat UI.
+4.	Discussion Forum – Threaded course-wise Q&A, replies, likes.
+5.	Quizzes / Practice Zone (optional) – MCQs per course with scores.
+6.	Dashboard & Notifications – Track activity, new uploads, replies, cached AI responses.
+________________________________________
+⚙️ Tech Summary
+Layer	Tech	Purpose
+Frontend	React, TailwindCSS	Modern UI
+Backend	Node.js, Express	REST APIs, Auth
+Database	MongoDB	Store users, courses, PDFs
+AI Service	FastAPI (Python)	PDF Q&A
+AI Engine	LangChain + FAISS + Groq	Contextual answers
+Storage	Cloudinary	PDF storage
+Real-time	Socket.io	Live Q&A
+________________________________________
+🧰 Development Roadmap
+Phase 1 – Core Setup: Express + MongoDB + JWT Auth + React UI
+Phase 2 – Notes Upload: PDF upload via Cloudinary + course viewer
+Phase 3 – AI Integration:
+•	Convert Streamlit bot → FastAPI with endpoints /extract & /ask
+•	Node backend makes HTTP requests to FastAPI
+•	React UI shows spinner & AI answer
+Phase 4 – Forum & Dashboard: Add threaded discussions + analytics
+Phase 5 – Deployment:
+•	React → Vercel/Netlify
+•	Node backend → Heroku
+•	FastAPI → Hugging Face Spaces / Render
+•	MongoDB Atlas + Cloudinary Storage
+•	Use environment variables for connections
+________________________________________
+🧩 Note:
+•	Use only JavaScript (.js / .jsx) — no TypeScript.
+•	Use only MongoDB as databases.
+
