@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./client/src/*"],
+      "@shared/*": ["./shared/*"]
+    },
+    "jsx": "preserve",
+    // This is the key change: it tells the editor not to type-check JS files.
+    "checkJs": false
+  },
+  "include": ["client/src/**/*", "shared/**/*", "server/**/*"],
+  // This prevents the editor from getting confused by files in node_modules
+  "exclude": ["node_modules", "dist"]
+}

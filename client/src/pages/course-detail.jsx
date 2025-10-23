@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, FileText, MessageSquare, Upload, Brain, Download } from "lucide-react";
+import { BookOpen, FileText, MessageSquare, Upload, Brain } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -22,6 +22,23 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+async function uploadFileRequest(courseId, formData) {
+  const token = localStorage.getItem("eduverse-token");
+  const response = await fetch(`/api/courses/${courseId}/notes`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  const responseData = await response.json();
+  if (!response.ok) {
+    throw new Error(responseData.error || 'File upload failed');
+  }
+  return responseData;
+}
+
+
 export default function CourseDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -32,32 +49,47 @@ export default function CourseDetail() {
 
   const { data: course, isLoading: courseLoading } = useQuery({
     queryKey: ["/api/courses", id],
+    enabled: !!id,
   });
 
   const { data: notes, isLoading: notesLoading } = useQuery({
     queryKey: ["/api/courses", id, "notes"],
+    enabled: !!id,
   });
 
   const { data: discussions, isLoading: discussionsLoading } = useQuery({
     queryKey: ["/api/courses", id, "discussions"],
+    enabled: !!id,
   });
 
-  const { data: enrollment } = useQuery({
-    queryKey: ["/api/enrollments", id],
+  const { data: enrollments } = useQuery({
+    // CORRECTED: The key should be consistent across the app for this data
+    queryKey: ["/api/enrollments"],
     enabled: !!user,
   });
 
-  const uploadMutation = useMutation({
-    mutationFn: async (formData) => {
-      // In real implementation, this would upload to cloud storage
-      // For now, we'll simulate with a base64 representation
-      return apiRequest("POST", `/api/courses/${id}/notes`, {
-        title: noteTitle,
-        fileName: uploadFile.name,
-        fileUrl: `uploads/${uploadFile.name}`,
-        fileSize: `${(uploadFile.size / 1024 / 1024).toFixed(2)} MB`,
+
+  const enrollMutation = useMutation({
+    mutationFn: (courseId) => apiRequest("POST", "/api/enrollments", { courseId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard-stats"] });
+      toast({
+        title: "Enrolled successfully!",
+        description: "You can now access this course.",
       });
     },
+    onError: (error) => {
+      toast({
+        title: "Enrollment failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: (formData) => uploadFileRequest(id, formData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses", id, "notes"] });
       toast({
@@ -86,12 +118,15 @@ export default function CourseDetail() {
       });
       return;
     }
-    uploadMutation.mutate();
+    const formData = new FormData();
+    formData.append('title', noteTitle);
+    formData.append('file', uploadFile);
+    
+    uploadMutation.mutate(formData);
   };
 
-  const isEnrolled = !!enrollment;
-  const isInstructor = user?.id === course?.instructorId;
-
+const isEnrolled = enrollments?.some(e => e.courseId?._id === id);  
+const isInstructor = user?._id === course?.instructorId?._id;
   if (courseLoading) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -128,7 +163,6 @@ export default function CourseDetail() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <div className="flex-1 container px-4 md:px-6 py-8">
-        {/* Course Header */}
         <div className="mb-8">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div className="flex-1">
@@ -138,12 +172,17 @@ export default function CourseDetail() {
               </div>
               <p className="text-muted-foreground mb-4">{course.description}</p>
               <p className="text-sm text-muted-foreground">
-                Instructor: {course.instructor?.fullName}
+                Instructor: {course.instructorId?.fullName}
               </p>
             </div>
             {!isEnrolled && !isInstructor && user && (
-              <Button size="lg" data-testid="button-enroll-course">
-                Enroll Now
+              <Button 
+                size="lg" 
+                data-testid="button-enroll-course"
+                onClick={() => enrollMutation.mutate(course._id)}
+                disabled={enrollMutation.isPending}
+              >
+                {enrollMutation.isPending ? "Enrolling..." : "Enroll Now"}
               </Button>
             )}
             {isEnrolled && (
@@ -154,7 +193,6 @@ export default function CourseDetail() {
           </div>
         </div>
 
-        {/* Course Content Tabs */}
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList>
             <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
@@ -171,7 +209,6 @@ export default function CourseDetail() {
                 <p className="text-muted-foreground">{course.description}</p>
               </CardContent>
             </Card>
-
             <Card>
               <CardHeader>
                 <CardTitle>Course Features</CardTitle>
@@ -266,17 +303,13 @@ export default function CourseDetail() {
             {notesLoading ? (
               <div className="space-y-4">
                 {[1, 2].map((i) => (
-                  <Card key={i}>
-                    <CardContent className="p-6">
-                      <Skeleton className="h-20 w-full" />
-                    </CardContent>
-                  </Card>
+                  <Card key={i}><CardContent className="p-6"><Skeleton className="h-20 w-full" /></CardContent></Card>
                 ))}
               </div>
             ) : notes && notes.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {notes.map((note) => (
-                  <Card key={note.id} className="hover-elevate" data-testid={`note-card-${note.id}`}>
+                  <Card key={note._id} className="hover-elevate" data-testid={`note-card-${note._id}`}>
                     <CardContent className="p-6">
                       <div className="flex items-start gap-4">
                         <div className="h-12 w-12 rounded-md bg-destructive/10 flex items-center justify-center flex-shrink-0">
@@ -285,15 +318,15 @@ export default function CourseDetail() {
                         <div className="flex-1 min-w-0">
                           <h3 className="font-semibold mb-1">{note.title}</h3>
                           <p className="text-sm text-muted-foreground mb-2">
-                            {note.fileName} • {note.fileSize}
+                            <a href={note.fileUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{note.fileName}</a> • {note.fileSize}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Uploaded by {note.uploader?.fullName}
                           </p>
                         </div>
                         <div className="flex flex-col gap-2">
-                          <Link href={`/notes/${note.id}`}>
-                            <Button size="sm" variant="outline" data-testid={`button-view-note-${note.id}`}>
+                          <Link href={`/notes/${note._id}`}>
+                            <Button size="sm" variant="outline" data-testid={`button-view-note-${note._id}`}>
                               <Brain className="h-4 w-4 mr-1" />
                               Ask AI
                             </Button>
@@ -310,16 +343,14 @@ export default function CourseDetail() {
                   <FileText className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
                   <h3 className="text-lg font-semibold mb-2">No notes yet</h3>
                   <p className="text-muted-foreground mb-4">
-                    {isEnrolled || isInstructor
-                      ? "Upload the first PDF for this course"
-                      : "Enroll to access course materials"}
+                    {isEnrolled || isInstructor ? "Upload the first PDF for this course" : "Enroll to access course materials"}
                   </p>
                 </CardContent>
               </Card>
             )}
           </TabsContent>
 
-          <TabsContent value="discussions" className="space-y-6">
+           <TabsContent value="discussions" className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-bold">Course Discussions</h2>
               {(isEnrolled || isInstructor) && (
@@ -333,28 +364,16 @@ export default function CourseDetail() {
             </div>
 
             {discussionsLoading ? (
-              <div className="space-y-4">
-                {[1, 2].map((i) => (
-                  <Card key={i}>
-                    <CardContent className="p-6">
-                      <Skeleton className="h-24 w-full" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <div className="space-y-4">{[1, 2].map((i) => <Card key={i}><CardContent className="p-6"><Skeleton className="h-24 w-full" /></CardContent></Card>)}</div>
             ) : discussions && discussions.length > 0 ? (
               <div className="space-y-4">
                 {discussions.map((discussion) => (
-                  <Card key={discussion.id} className="hover-elevate" data-testid={`discussion-card-${discussion.id}`}>
+                  <Card key={discussion._id} className="hover-elevate" data-testid={`discussion-card-${discussion._id}`}>
                     <CardContent className="p-6">
-                      <Link href={`/discussions/${discussion.id}`}>
-                        <h3 className="font-semibold text-lg mb-2 hover:text-primary transition-colors">
-                          {discussion.title}
-                        </h3>
+                      <Link href={`/discussions/${discussion._id}`}>
+                        <h3 className="font-semibold text-lg mb-2 hover:text-primary transition-colors">{discussion.title}</h3>
                       </Link>
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {discussion.content}
-                      </p>
+                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{discussion.content}</p>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span>{discussion.author?.fullName}</span>
@@ -374,9 +393,7 @@ export default function CourseDetail() {
                   <MessageSquare className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
                   <h3 className="text-lg font-semibold mb-2">No discussions yet</h3>
                   <p className="text-muted-foreground mb-4">
-                    {isEnrolled || isInstructor
-                      ? "Start the first discussion for this course"
-                      : "Enroll to participate in discussions"}
+                    {isEnrolled || isInstructor ? "Start the first discussion for this course" : "Enroll to participate in discussions"}
                   </p>
                 </CardContent>
               </Card>

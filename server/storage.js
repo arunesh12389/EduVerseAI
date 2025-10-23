@@ -1,67 +1,16 @@
-import {
-  type User,
-  type InsertUser,
-  type Course,
-  type InsertCourse,
-  type Enrollment,
-  type InsertEnrollment,
-  type Note,
-  type InsertNote,
-  type Discussion,
-  type InsertDiscussion,
-  type Reply,
-  type InsertReply,
-  type AiChat,
-  type InsertAiChat,
-  type CourseWithInstructor,
-  type DiscussionWithAuthor,
-  type NoteWithUploader,
-} from "@shared/schema";
+// storage.js
 import { randomUUID } from "crypto";
+import {
+  insertUserSchema,
+  insertCourseSchema,
+  insertEnrollmentSchema,
+  insertNoteSchema,
+  insertDiscussionSchema,
+  insertReplySchema,
+  insertAiChatSchema,
+} from "../shared/schema.js";
 
-export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-
-  getCourses(): Promise<CourseWithInstructor[]>;
-  getCourse(id: string): Promise<CourseWithInstructor | undefined>;
-  getCoursesByInstructor(instructorId: string): Promise<CourseWithInstructor[]>;
-  createCourse(course: InsertCourse): Promise<Course>;
-
-  getEnrollmentsByStudent(studentId: string): Promise<Enrollment[]>;
-  getEnrollmentByCourseAndStudent(
-    courseId: string,
-    studentId: string
-  ): Promise<Enrollment | undefined>;
-  createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
-
-  getNotesByCourse(courseId: string): Promise<NoteWithUploader[]>;
-  getNote(id: string): Promise<NoteWithUploader | undefined>;
-  createNote(note: InsertNote): Promise<Note>;
-
-  getDiscussionsByCourse(courseId: string): Promise<DiscussionWithAuthor[]>;
-  getDiscussion(id: string): Promise<DiscussionWithAuthor | undefined>;
-  createDiscussion(discussion: InsertDiscussion): Promise<Discussion>;
-
-  getRepliesByDiscussion(discussionId: string): Promise<Reply[]>;
-  createReply(reply: InsertReply): Promise<Reply>;
-
-  getChatsByNote(noteId: string): Promise<AiChat[]>;
-  getRecentChatsByUser(userId: string, limit?: number): Promise<AiChat[]>;
-  createAiChat(chat: InsertAiChat): Promise<AiChat>;
-}
-
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private courses: Map<string, Course>;
-  private enrollments: Map<string, Enrollment>;
-  private notes: Map<string, Note>;
-  private discussions: Map<string, Discussion>;
-  private replies: Map<string, Reply>;
-  private aiChats: Map<string, AiChat>;
-
+class MemStorage {
   constructor() {
     this.users = new Map();
     this.courses = new Map();
@@ -74,11 +23,11 @@ export class MemStorage implements IStorage {
     this.seedData();
   }
 
-  private async seedData() {
+  async seedData() {
     const instructorId = randomUUID();
     const studentId = randomUUID();
 
-    const instructor: User = {
+    const instructor = {
       id: instructorId,
       username: "instructor",
       email: "instructor@example.com",
@@ -90,7 +39,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
     };
 
-    const student: User = {
+    const student = {
       id: studentId,
       username: "student",
       email: "student@example.com",
@@ -108,7 +57,7 @@ export class MemStorage implements IStorage {
     const course1Id = randomUUID();
     const course2Id = randomUUID();
 
-    const course1: Course = {
+    const course1 = {
       id: course1Id,
       title: "Introduction to Machine Learning",
       description:
@@ -119,7 +68,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
     };
 
-    const course2: Course = {
+    const course2 = {
       id: course2Id,
       title: "Advanced Web Development",
       description:
@@ -134,7 +83,7 @@ export class MemStorage implements IStorage {
     this.courses.set(course2Id, course2);
 
     const enrollment1Id = randomUUID();
-    const enrollment1: Enrollment = {
+    const enrollment1 = {
       id: enrollment1Id,
       studentId,
       courseId: course1Id,
@@ -145,30 +94,26 @@ export class MemStorage implements IStorage {
     this.enrollments.set(enrollment1Id, enrollment1);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
+  async getUser(id) {
     return this.users.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username
-    );
+  async getUserByUsername(username) {
+    return Array.from(this.users.values()).find((user) => user.username === username);
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.email === email
-    );
+  async getUserByEmail(email) {
+    return Array.from(this.users.values()).find((user) => user.email === email);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser) {
     const id = randomUUID();
-    const user: User = { ...insertUser, id, createdAt: new Date() };
+    const user = { ...insertUser, id, createdAt: new Date() };
     this.users.set(id, user);
     return user;
   }
 
-  async getCourses(): Promise<CourseWithInstructor[]> {
+  async getCourses() {
     const coursesArray = Array.from(this.courses.values());
     return Promise.all(
       coursesArray.map(async (course) => {
@@ -192,7 +137,7 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async getCourse(id: string): Promise<CourseWithInstructor | undefined> {
+  async getCourse(id) {
     const course = this.courses.get(id);
     if (!course) return undefined;
 
@@ -214,9 +159,7 @@ export class MemStorage implements IStorage {
     };
   }
 
-  async getCoursesByInstructor(
-    instructorId: string
-  ): Promise<CourseWithInstructor[]> {
+  async getCoursesByInstructor(instructorId) {
     const coursesArray = Array.from(this.courses.values()).filter(
       (c) => c.instructorId === instructorId
     );
@@ -243,33 +186,28 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+  async createCourse(insertCourse) {
     const id = randomUUID();
-    const course: Course = { ...insertCourse, id, createdAt: new Date() };
+    const course = { ...insertCourse, id, createdAt: new Date() };
     this.courses.set(id, course);
     return course;
   }
 
-  async getEnrollmentsByStudent(studentId: string): Promise<Enrollment[]> {
+  async getEnrollmentsByStudent(studentId) {
     return Array.from(this.enrollments.values()).filter(
       (e) => e.studentId === studentId
     );
   }
 
-  async getEnrollmentByCourseAndStudent(
-    courseId: string,
-    studentId: string
-  ): Promise<Enrollment | undefined> {
+  async getEnrollmentByCourseAndStudent(courseId, studentId) {
     return Array.from(this.enrollments.values()).find(
       (e) => e.courseId === courseId && e.studentId === studentId
     );
   }
 
-  async createEnrollment(
-    insertEnrollment: InsertEnrollment
-  ): Promise<Enrollment> {
+  async createEnrollment(insertEnrollment) {
     const id = randomUUID();
-    const enrollment: Enrollment = {
+    const enrollment = {
       ...insertEnrollment,
       id,
       enrolledAt: new Date(),
@@ -279,7 +217,7 @@ export class MemStorage implements IStorage {
     return enrollment;
   }
 
-  async getNotesByCourse(courseId: string): Promise<NoteWithUploader[]> {
+  async getNotesByCourse(courseId) {
     const notesArray = Array.from(this.notes.values()).filter(
       (n) => n.courseId === courseId
     );
@@ -301,7 +239,7 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async getNote(id: string): Promise<NoteWithUploader | undefined> {
+  async getNote(id) {
     const note = this.notes.get(id);
     if (!note) return undefined;
 
@@ -318,16 +256,14 @@ export class MemStorage implements IStorage {
     };
   }
 
-  async createNote(insertNote: InsertNote): Promise<Note> {
+  async createNote(insertNote) {
     const id = randomUUID();
-    const note: Note = { ...insertNote, id, uploadedAt: new Date() };
+    const note = { ...insertNote, id, uploadedAt: new Date() };
     this.notes.set(id, note);
     return note;
   }
 
-  async getDiscussionsByCourse(
-    courseId: string
-  ): Promise<DiscussionWithAuthor[]> {
+  async getDiscussionsByCourse(courseId) {
     const discussionsArray = Array.from(this.discussions.values()).filter(
       (d) => d.courseId === courseId
     );
@@ -354,7 +290,7 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async getDiscussion(id: string): Promise<DiscussionWithAuthor | undefined> {
+  async getDiscussion(id) {
     const discussion = this.discussions.get(id);
     if (!discussion) return undefined;
 
@@ -376,11 +312,9 @@ export class MemStorage implements IStorage {
     };
   }
 
-  async createDiscussion(
-    insertDiscussion: InsertDiscussion
-  ): Promise<Discussion> {
+  async createDiscussion(insertDiscussion) {
     const id = randomUUID();
-    const discussion: Discussion = {
+    const discussion = {
       ...insertDiscussion,
       id,
       createdAt: new Date(),
@@ -390,42 +324,41 @@ export class MemStorage implements IStorage {
     return discussion;
   }
 
-  async getRepliesByDiscussion(discussionId: string): Promise<Reply[]> {
+  async getRepliesByDiscussion(discussionId) {
     return Array.from(this.replies.values()).filter(
       (r) => r.discussionId === discussionId
     );
   }
 
-  async createReply(insertReply: InsertReply): Promise<Reply> {
+  async createReply(insertReply) {
     const id = randomUUID();
-    const reply: Reply = { ...insertReply, id, createdAt: new Date() };
+    const reply = { ...insertReply, id, createdAt: new Date() };
     this.replies.set(id, reply);
     return reply;
   }
 
-  async getChatsByNote(noteId: string): Promise<AiChat[]> {
+  async getChatsByNote(noteId) {
     return Array.from(this.aiChats.values())
       .filter((c) => c.noteId === noteId)
       .sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
   }
 
-  async getRecentChatsByUser(
-    userId: string,
-    limit: number = 10
-  ): Promise<AiChat[]> {
+  async getRecentChatsByUser(userId, limit = 10) {
     return Array.from(this.aiChats.values())
       .filter((c) => c.userId === userId)
       .sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       )
       .slice(0, limit);
   }
 
-  async createAiChat(insertChat: InsertAiChat): Promise<AiChat> {
+  async createAiChat(insertChat) {
     const id = randomUUID();
-    const chat: AiChat = { ...insertChat, id, createdAt: new Date() };
+    const chat = { ...insertChat, id, createdAt: new Date() };
     this.aiChats.set(id, chat);
     return chat;
   }

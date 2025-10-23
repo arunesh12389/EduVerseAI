@@ -13,41 +13,24 @@ export default function Dashboard() {
 
   const { data: enrollments, isLoading: enrollmentsLoading } = useQuery({
     queryKey: ["/api/enrollments"],
+    enabled: !!user,
   });
 
   const { data: recentChats, isLoading: chatsLoading } = useQuery({
     queryKey: ["/api/ai-chats/recent"],
+    enabled: !!user,
   });
 
-  const stats = [
-    {
-      title: "Enrolled Courses",
-      value: enrollments?.length || 0,
-      icon: BookOpen,
-      color: "text-primary",
-      bgColor: "bg-primary/10",
-    },
-    {
-      title: "AI Questions Asked",
-      value: recentChats?.length || 0,
-      icon: Brain,
-      color: "text-chart-2",
-      bgColor: "bg-chart-2/10",
-    },
-    {
-      title: "Discussion Posts",
-      value: "12",
-      icon: MessageSquare,
-      color: "text-chart-3",
-      bgColor: "bg-chart-3/10",
-    },
-    {
-      title: "Learning Streak",
-      value: "7 days",
-      icon: TrendingUp,
-      color: "text-chart-4",
-      bgColor: "bg-chart-4/10",
-    },
+  const { data: fetchedStats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/dashboard-stats"],
+    enabled: !!user,
+  });
+
+  const statCards = [
+    { title: "Enrolled Courses", value: fetchedStats?.enrolledCourses, icon: BookOpen, color: "text-primary", bgColor: "bg-primary/10" },
+    { title: "AI Questions Asked", value: fetchedStats?.aiQuestions, icon: Brain, color: "text-chart-2", bgColor: "bg-chart-2/10" },
+    { title: "Discussion Posts", value: fetchedStats?.discussionPosts, icon: MessageSquare, color: "text-chart-3", bgColor: "bg-chart-3/10" },
+    { title: "Learning Streak", value: `${fetchedStats?.learningStreak || 0} days`, icon: TrendingUp, color: "text-chart-4", bgColor: "bg-chart-4/10" },
   ];
 
   return (
@@ -65,7 +48,7 @@ export default function Dashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {stats.map((stat) => (
+          {statCards.map((stat) => (
             <Card key={stat.title} className="hover-elevate">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -77,7 +60,7 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold" data-testid={`stat-${stat.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                  {stat.value}
+                  {statsLoading ? <Skeleton className="h-8 w-1/4" /> : stat.value}
                 </div>
               </CardContent>
             </Card>
@@ -109,15 +92,15 @@ export default function Dashboard() {
             ) : enrollments && enrollments.length > 0 ? (
               <div className="space-y-4">
                 {enrollments.slice(0, 3).map((enrollment) => (
-                  <Card key={enrollment.id} className="hover-elevate" data-testid={`course-card-${enrollment.courseId}`}>
+                  <Card key={enrollment._id} className="hover-elevate" data-testid={`course-card-${enrollment.courseId?._id}`}>
                     <CardContent className="p-6">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
                           <h3 className="font-semibold text-lg mb-1">
-                            {enrollment.course?.title || "Course Title"}
+                            {enrollment.courseId?.title || "Course Title"}
                           </h3>
                           <p className="text-sm text-muted-foreground mb-4">
-                            {enrollment.course?.instructor?.fullName || "Instructor"}
+                            {enrollment.courseId?.instructorId?.fullName || "Instructor"}
                           </p>
                           <div className="space-y-2">
                             <div className="flex items-center justify-between text-sm">
@@ -127,8 +110,8 @@ export default function Dashboard() {
                             <Progress value={parseInt(enrollment.progress)} />
                           </div>
                         </div>
-                        <Link href={`/courses/${enrollment.courseId}`}>
-                          <Button data-testid={`button-continue-${enrollment.courseId}`}>
+                        <Link href={`/courses/${enrollment.courseId?._id}`}>
+                          <Button data-testid={`button-continue-${enrollment.courseId?._id}`}>
                             Continue
                           </Button>
                         </Link>
@@ -167,7 +150,7 @@ export default function Dashboard() {
             ) : recentChats && recentChats.length > 0 ? (
               <div className="space-y-4">
                 {recentChats.slice(0, 5).map((chat) => (
-                  <Card key={chat.id} className="hover-elevate">
+                  <Card key={chat._id} className="hover-elevate">
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
                         <div className="h-8 w-8 rounded-md bg-chart-2/10 flex items-center justify-center flex-shrink-0">

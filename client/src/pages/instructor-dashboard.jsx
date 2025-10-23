@@ -33,7 +33,15 @@ export default function InstructorDashboard() {
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["/api/instructor/courses"],
+    enabled: !!user,
   });
+
+const { data: fetchedStats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/instructor/stats"],
+    enabled: !!user,
+  });
+
+
 
   const createCourseMutation = useMutation({
     mutationFn: (courseData) =>
@@ -68,28 +76,10 @@ export default function InstructorDashboard() {
     createCourseMutation.mutate(newCourse);
   };
 
-  const stats = [
-    {
-      title: "Total Courses",
-      value: courses?.length || 0,
-      icon: BookOpen,
-      color: "text-primary",
-      bgColor: "bg-primary/10",
-    },
-    {
-      title: "Total Students",
-      value: courses?.reduce((sum, c) => sum + (c.enrollmentCount || 0), 0) || 0,
-      icon: Users,
-      color: "text-chart-2",
-      bgColor: "bg-chart-2/10",
-    },
-    {
-      title: "Discussions",
-      value: "24",
-      icon: MessageSquare,
-      color: "text-chart-3",
-      bgColor: "bg-chart-3/10",
-    },
+const statCards = [
+    { title: "Total Courses", value: fetchedStats?.totalCourses, icon: BookOpen, color: "text-primary", bgColor: "bg-primary/10" },
+    { title: "Total Students", value: fetchedStats?.totalStudents, icon: Users, color: "text-chart-2", bgColor: "bg-chart-2/10" },
+    { title: "Discussions", value: fetchedStats?.totalDiscussions, icon: MessageSquare, color: "text-chart-3", bgColor: "bg-chart-3/10" },
   ];
 
   return (
@@ -107,9 +97,12 @@ export default function InstructorDashboard() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {stats.map((stat) => (
-            <Card key={stat.title} className="hover-elevate">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+          {statsLoading ? (
+            Array.from({length: 3}).map((_, i) => <Card key={i}><CardContent className="p-6"><Skeleton className="h-12 w-full" /></CardContent></Card>)
+          ) : (
+            statCards.map((stat) => (
+              <Card key={stat.title} className="hover-elevate">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {stat.title}
                 </CardTitle>
@@ -119,11 +112,12 @@ export default function InstructorDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold" data-testid={`stat-${stat.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                  {stat.value}
+                  {stat.value ?? 0}
                 </div>
               </CardContent>
             </Card>
-          ))}
+          ))
+        )}
         </div>
 
         {/* Courses Management */}

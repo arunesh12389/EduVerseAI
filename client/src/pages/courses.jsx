@@ -30,6 +30,7 @@ export default function Courses() {
     mutationFn: (courseId) => apiRequest("POST", "/api/enrollments", { courseId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard-stats"] });
       toast({
         title: "Enrolled successfully!",
         description: "You can now access this course from your dashboard.",
@@ -45,7 +46,7 @@ export default function Courses() {
   });
 
   const isEnrolled = (courseId) => {
-    return enrollments?.some((e) => e.courseId === courseId);
+    return enrollments?.some((e) => e.courseId?._id === courseId);
   };
 
   const filteredCourses = courses?.filter((course) =>
@@ -64,7 +65,6 @@ export default function Courses() {
             Discover and enroll in courses to accelerate your learning
           </p>
         </div>
-
         {/* Search and Filter */}
         <div className="flex flex-col md:flex-row gap-4 mb-8">
           <div className="relative flex-1">
@@ -100,7 +100,7 @@ export default function Courses() {
         ) : filteredCourses && filteredCourses.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCourses.map((course) => (
-              <Card key={course.id} className="hover-elevate flex flex-col" data-testid={`course-card-${course.id}`}>
+              <Card key={course._id} className="hover-elevate flex flex-col" data-testid={`course-card-${course._id}`}>
                 <CardHeader>
                   <div className="h-32 w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-md mb-4 flex items-center justify-center">
                     <BookOpen className="h-12 w-12 text-primary" />
@@ -117,29 +117,26 @@ export default function Courses() {
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Users className="h-4 w-4" />
-                      <span>{course.enrollmentCount || 0} students</span>
+                      <span>{course.instructorId?.fullName}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {course.instructor?.fullName}
-                    </p>
                   </div>
                   <div className="flex gap-2">
-                    <Link href={`/courses/${course.id}`} className="flex-1">
-                      <Button variant="outline" className="w-full" data-testid={`button-view-${course.id}`}>
+                    <Link href={`/courses/${course._id}`} className="flex-1">
+                      <Button variant="outline" className="w-full" data-testid={`button-view-${course._id}`}>
                         View Details
                       </Button>
                     </Link>
-                    {user && !isEnrolled(course.id) && user.id !== course.instructorId && (
+                    {user && !isEnrolled(course._id) && user._id !== course.instructorId?._id && (
                       <Button
-                        onClick={() => enrollMutation.mutate(course.id)}
+                        onClick={() => enrollMutation.mutate(course._id)}
                         disabled={enrollMutation.isPending}
                         className="flex-1"
-                        data-testid={`button-enroll-${course.id}`}
+                        data-testid={`button-enroll-${course._id}`}
                       >
                         {enrollMutation.isPending ? "Enrolling..." : "Enroll"}
                       </Button>
                     )}
-                    {isEnrolled(course.id) && (
+                    {isEnrolled(course._id) && (
                       <Badge variant="default" className="flex-1 justify-center">
                         Enrolled
                       </Badge>

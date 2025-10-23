@@ -1,3 +1,4 @@
+// client/src/App.jsx
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -14,6 +15,8 @@ import Courses from "@/pages/courses";
 import CourseDetail from "@/pages/course-detail";
 import NoteViewer from "@/pages/note-viewer";
 import InstructorDashboard from "@/pages/instructor-dashboard";
+import NewDiscussion from "@/pages/new-discussion";
+import DiscussionDetail from "@/pages/discussion-detail";
 
 function Router() {
   return (
@@ -26,6 +29,8 @@ function Router() {
       <Route path="/courses/:id" component={CourseDetail} />
       <Route path="/notes/:id" component={NoteViewer} />
       <Route path="/instructor/dashboard" component={InstructorDashboard} />
+      <Route path="/courses/:id/new-discussion" component={NewDiscussion} />
+      <Route path="/discussions/:id" component={DiscussionDetail} />
       <Route component={NotFound} />
     </Switch>
   );
